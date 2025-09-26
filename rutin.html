@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원형 생활 계획표</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+        }
+        .day-btn.active {
+            background-color: #4A5568;
+            color: white;
+            font-weight: 600;
+        }
+        .schedule-path {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .schedule-path:hover {
+            opacity: 0.8;
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        <div class="text-center mb-6">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800 flex items-center justify-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                원형 생활 계획표
+            </h1>
+            <p class="text-gray-500 mt-2">요일을 선택하여 하루 계획을 확인해 보세요.</p>
+        </div>
+
+        <div id="day-buttons" class="flex justify-center flex-wrap gap-2 mb-6">
+            <!-- 요일 버튼이 동적으로 생성됩니다 -->
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div class="relative w-full aspect-square max-w-md mx-auto">
+                <svg id="schedule-svg" viewBox="0 0 400 400" class="w-full h-full"></svg>
+                <div id="time-display" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 md:w-48 md:h-48 bg-white rounded-full flex flex-col items-center justify-center text-center shadow-md p-2">
+                    <p id="display-time" class="text-xl md:text-2xl font-bold text-gray-800 tabular-nums">--:--</p>
+                    <p id="display-task" class="text-sm md:text-base text-gray-600 mt-1">시간 영역에 마우스를 올려보세요</p>
+                </div>
+            </div>
+
+            <div class="bg-gray-50 rounded-lg p-4 h-[350px] md:h-[400px] overflow-y-auto">
+                <h2 id="details-title" class="text-xl font-semibold text-gray-700 mb-4 text-center"></h2>
+                <ul id="details-list" class="space-y-3">
+                    <!-- 상세 계획이 여기에 표시됩니다 -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scheduleData = {
+            '월': [
+                { start: 0, end: 7.5, task: '🌙 취침', color: '#4a5568' },
+                { start: 7.5, end: 9, task: '☀️ 기상, 준비 및 등교', color: '#63b3ed' },
+                { start: 9, end: 17, task: '📚 학교 수업', color: '#48bb78' },
+                { start: 17, end: 18, task: '🗾 일본어 공부', color: '#9f7aea' },
+                { start: 18, end: 19, task: '🏠 귀가 및 휴식', color: '#f6e05e' },
+                { start: 19, end: 19.5, task: '🍽️ 저녁 식사', color: '#ed8936' },
+                { start: 19.5, end: 20.5, task: '📖 일본어 소설 읽기', color: '#3182ce' },
+                { start: 20.5, end: 21, task: '🏃‍♀️ 런닝', color: '#f56565' },
+                { start: 21, end: 22, task: '📺 자유 시간', color: '#a0aec0' },
+                { start: 22, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+            '화': [
+                { start: 0, end: 8, task: '🌙 취침', color: '#4a5568' },
+                { start: 8, end: 9, task: '☀️ 아침식사', color: '#63b3ed' },
+                { start: 9, end: 10, task: '📰 일본어 뉴스 보기', color: '#48bb78' },
+                { start: 10, end: 10.5, task: '🏃‍♀️ 런닝', color: '#f56565' },
+                { start: 10.5, end: 11, task: '🚿 샤워', color: '#3182ce' },
+                { start: 11, end: 12, task: '✍️ 공부', color: '#9f7aea' },
+                { start: 12, end: 13, task: '🎧 일본어 라디오 듣기', color: '#ed8936' },
+                { start: 13, end: 14, task: '🏫 등교', color: '#f6e05e' },
+                { start: 14, end: 18, task: '📚 학교 수업', color: '#38a169' },
+                { start: 18, end: 18.5, task: '🏠 하교', color: '#f6e05e' },
+                { start: 18.5, end: 19, task: '🍽️ 저녁식사', color: '#ed8936' },
+                { start: 19, end: 19.5, task: '🚿 샤워', color: '#3182ce' },
+                { start: 19.5, end: 20.5, task: '📺 자유시간', color: '#a0aec0' },
+                { start: 20.5, end: 21.5, task: '📖 라디오 들으며 공부/과제', color: '#9f7aea' },
+                { start: 21.5, end: 22, task: '🌙 취침 준비', color: '#4a5568' },
+                { start: 22, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+            '수': [
+                { start: 0, end: 7.5, task: '🌙 취침', color: '#4a5568' },
+                { start: 7.5, end: 9, task: '☀️ 기상, 준비 및 등교', color: '#63b3ed' },
+                { start: 9, end: 18, task: '📚 학교 수업', color: '#48bb78' },
+                { start: 18, end: 19, task: '🏠 귀가 및 휴식', color: '#f6e05e' },
+                { start: 19, end: 19.5, task: '🍽️ 저녁 식사', color: '#ed8936' },
+                { start: 19.5, end: 20.5, task: '📖 일본어 소설 읽기', color: '#3182ce' },
+                { start: 20.5, end: 21, task: '🏃‍♀️ 런닝', color: '#f56565' },
+                { start: 21, end: 22, task: '📺 자유 시간', color: '#a0aec0' },
+                { start: 22, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+            '목': '수', 
+            '금': [
+                { start: 0, end: 8.5, task: '🌙 취침', color: '#4a5568' },
+                { start: 8.5, end: 9.5, task: '☀️ 여유로운 아침식사', color: '#63b3ed' },
+                { start: 9.5, end: 11.5, task: '🇯🇵 일본어 집중 공부', color: '#9f7aea' },
+                { start: 11.5, end: 12, task: '🏃‍♀️ 가벼운 런닝', color: '#f56565' },
+                { start: 12, end: 13, task: '🍚 점심 식사', color: '#ed8936' },
+                { start: 13, end: 15, task: '🎈 취미 활동 (소설 읽기 등)', color: '#48bb78' },
+                { start: 15, end: 17, task: '📚 도서관/서점 가기', color: '#3182ce' },
+                { start: 17, end: 18.5, task: '☕ 카페에서 휴식', color: '#f6e05e' },
+                { start: 18.5, end: 19.5, task: '🍽️ 저녁 식사', color: '#ed8936' },
+                { start: 19.5, end: 21.5, task: '🎬 영화/드라마 시청', color: '#a0aec0' },
+                { start: 21.5, end: 22.5, task: '✨ 주말 계획 및 휴식', color: '#38a169' },
+                { start: 22.5, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+            '토': [
+                { start: 0, end: 8, task: '🌙 취침', color: '#4a5568' },
+                { start: 8, end: 10, task: '☀️ 늦잠 및 휴식', color: '#63b3ed' },
+                { start: 10, end: 12, task: '🧹 대청소 및 집안일', color: '#48bb78' },
+                { start: 12, end: 13, task: '🍚 점심', color: '#ed8936' },
+                { start: 13, end: 17, task: '🎬 영화/드라마 몰아보기', color: '#9f7aea' },
+                { start: 17, end: 18, task: '🚶‍♀️ 가벼운 산책', color: '#f56565' },
+                { start: 18, end: 19, task: '🍽️ 저녁', color: '#ed8936' },
+                { start: 19, end: 22, task: '🎮 친구와 게임 또는 자유시간', color: '#a0aec0' },
+                { start: 22, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+            '일': [
+                { start: 0, end: 9, task: '🌙 취침', color: '#4a5568' },
+                { start: 9, end: 10.5, task: '☀️ 늦잠 & 여유로운 아침', color: '#63b3ed' },
+                { start: 10.5, end: 12, task: '📚 주간 학습 복습', color: '#48bb78' },
+                { start: 12, end: 13, task: '🍽️ 점심 식사', color: '#ed8936' },
+                { start: 13, end: 16, task: '🎬 남은 영화/드라마 보기', color: '#9f7aea' },
+                { start: 16, end: 17.5, task: '☕ 휴식 및 독서', color: '#3182ce' },
+                { start: 17.5, end: 18.5, task: '🏃‍♀️ 가벼운 운동 또는 산책', color: '#f56565' },
+                { start: 18.5, end: 19.5, task: '🍽️ 저녁 식사', color: '#ed8936' },
+                { start: 19.5, end: 21, task: '🗓️ 다음 주 계획 및 준비', color: '#38a169' },
+                { start: 21, end: 22, task: '✨ 휴식 및 취침 준비', color: '#a0aec0' },
+                { start: 22, end: 24, task: '🌙 취침', color: '#4a5568' },
+            ],
+        };
+
+        const svg = document.getElementById('schedule-svg');
+        const timeDisplay = document.getElementById('display-time');
+        const taskDisplay = document.getElementById('display-task');
+        const dayButtonsContainer = document.getElementById('day-buttons');
+        const detailsTitle = document.getElementById('details-title');
+        const detailsList = document.getElementById('details-list');
+        let activeDay = '월';
+
+        function formatTime(hour) {
+            if (hour === 24) hour = 0;
+            const h = Math.floor(hour);
+            const m = Math.round((hour - h) * 60);
+            return h.toString().padStart(2, '0') + ':' + m.toString().padStart(2, '0');
+        }
+
+        function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+
+        function describeArc(x, y, radius, startAngle, endAngle) {
+            const start = polarToCartesian(x, y, radius, endAngle);
+            const end = polarToCartesian(x, y, radius, startAngle);
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+            const d = [
+                "M", start.x, start.y, 
+                "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y
+            ].join(" ");
+            return d;
+        }
+
+        function createDonutSegment(innerRadius, outerRadius, startHour, endHour, color) {
+            const centerX = 200, centerY = 200;
+            const startAngle = (startHour / 24) * 360;
+            const endAngle = (endHour / 24) * 360;
+
+            const outerArcStart = polarToCartesian(centerX, centerY, outerRadius, endAngle);
+            const outerArcEnd = polarToCartesian(centerX, centerY, outerRadius, startAngle);
+            
+            const innerArcStart = polarToCartesian(centerX, centerY, innerRadius, startAngle);
+            const innerArcEnd = polarToCartesian(centerX, centerY, innerRadius, endAngle);
+            
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+
+            const pathData = [
+                "M", outerArcStart.x, outerArcStart.y,
+                "A", outerRadius, outerRadius, 0, largeArcFlag, 0, outerArcEnd.x, outerArcEnd.y,
+                "L", innerArcStart.x, innerArcStart.y,
+                "A", innerRadius, innerRadius, 0, largeArcFlag, 1, innerArcEnd.x, innerArcEnd.y,
+                "Z"
+            ].join(" ");
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", pathData);
+            path.setAttribute("fill", color);
+            path.classList.add('schedule-path');
+            return path;
+        }
+
+        function drawSchedule(day) {
+            svg.innerHTML = ''; // 기존 SVG 내용 지우기
+            let schedule = scheduleData[day];
+            
+            // 다른 요일의 스케줄을 참조하는 경우
+            while (typeof schedule === 'string') {
+                schedule = scheduleData[schedule];
+            }
+
+            if (!schedule) return;
+
+            schedule.forEach(item => {
+                const segment = createDonutSegment(110, 190, item.start, item.end, item.color);
+                
+                segment.addEventListener('mouseenter', () => {
+                    timeDisplay.textContent = `${formatTime(item.start)} - ${formatTime(item.end)}`;
+                    taskDisplay.textContent = item.task;
+                });
+                
+                segment.addEventListener('mouseleave', () => {
+                    timeDisplay.textContent = '--:--';
+                    taskDisplay.textContent = '시간 영역에 마우스를 올려보세요';
+                });
+                
+                svg.appendChild(segment);
+            });
+             
+            // 시계 눈금 추가
+            const center = 200;
+            const textRadius = 195;
+            for (let i = 0; i < 24; i++) {
+                const angle = i * 15 - 90;
+                const isHourLabel = i % 3 === 0;
+                const tickLength = isHourLabel ? 10 : 5;
+                const startRadius = 190;
+                const endRadius = 190 - tickLength;
+
+                const start = polarToCartesian(center, center, startRadius, i * 15);
+                const end = polarToCartesian(center, center, endRadius, i * 15);
+                
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", start.x);
+                line.setAttribute("y1", start.y);
+                line.setAttribute("x2", end.x);
+                line.setAttribute("y2", end.y);
+                line.setAttribute("stroke", "#cbd5e0");
+                line.setAttribute("stroke-width", isHourLabel ? "2" : "1");
+                svg.appendChild(line);
+
+                if(isHourLabel){
+                    const textPos = polarToCartesian(center, center, startRadius + 12, i * 15);
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("x", textPos.x);
+                    text.setAttribute("y", textPos.y);
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("dominant-baseline", "middle");
+                    text.setAttribute("fill", "#718096");
+                    text.setAttribute("font-size", "12");
+                    text.textContent = i;
+                    svg.appendChild(text);
+                }
+            }
+        }
+
+        function updateDetails(day) {
+            detailsList.innerHTML = '';
+            detailsTitle.textContent = `${day}요일 상세 계획`;
+            
+            let schedule = scheduleData[day];
+            while (typeof schedule === 'string') {
+                schedule = scheduleData[schedule];
+            }
+
+            if (!schedule) return;
+
+            schedule.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start p-3 bg-white rounded-md shadow-sm';
+                li.innerHTML = `
+                    <div class="w-4 h-4 rounded-full mt-1.5 flex-shrink-0" style="background-color: ${item.color};"></div>
+                    <div class="ml-3">
+                        <p class="font-semibold text-gray-700">${item.task}</p>
+                        <p class="text-sm text-gray-500">${formatTime(item.start)} - ${formatTime(item.end)}</p>
+                    </div>
+                `;
+                detailsList.appendChild(li);
+            });
+        }
+        
+        function createDayButtons() {
+            Object.keys(scheduleData).forEach(day => {
+                const btn = document.createElement('button');
+                btn.textContent = day;
+                btn.className = 'day-btn px-4 py-2 text-sm font-medium text-gray-600 bg-gray-200 rounded-lg transition-colors duration-200';
+                if (day === activeDay) {
+                    btn.classList.add('active');
+                }
+                btn.addEventListener('click', () => {
+                    activeDay = day;
+                    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    drawSchedule(day);
+                    updateDetails(day);
+                });
+                dayButtonsContainer.appendChild(btn);
+            });
+        }
+
+        // 초기화
+        createDayButtons();
+        drawSchedule(activeDay);
+        updateDetails(activeDay);
+    </script>
+</body>
+</html>
